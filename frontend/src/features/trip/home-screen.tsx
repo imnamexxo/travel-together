@@ -8,7 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PlanItem } from '@/api/client';
-import { queryKeys, useExpenses, useMe, usePhotos, usePlanItems, useReorderPlanItems } from '@/api/queries';
+import { queryKeys, useExpenses, useMe, usePhotos, usePlanItems, useReorderPlanItems, useWeather } from '@/api/queries';
+import { weatherLine, weatherShort } from './weather';
 import DraggableRows, { LONG_PRESS_MS } from '@/components/draggable-rows';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 import { toKstParts } from '@/features/expenses/expense-form';
@@ -37,10 +38,13 @@ export default function HomeScreen() {
   const planItems = usePlanItems(trip.id);
   const photos = usePhotos(trip.id).data?.photos ?? [];
   const expenses = useExpenses(trip.id).data ?? [];
+  // 예보가 있는 날짜만 온다(앞으로 5일 정도). 실패하면 그냥 안 보인다.
+  const weatherOf = new Map((useWeather(trip.id).data ?? []).map((w) => [w.date, w]));
   const todayIndex = days.findIndex((d) => d.iso === todayInKorea());
   // 여행 중이면 오늘을 먼저 보여준다.
   const [selectedDay, setDay] = useState(Math.max(todayIndex, 0));
   const day = Math.min(selectedDay, days.length - 1);
+  const dayWeather = weatherOf.get(days[day].iso);
   const [editing, setEditing] = useState<Editing>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const reorder = useReorderPlanItems(trip.id);
@@ -93,8 +97,9 @@ export default function HomeScreen() {
       </View>
       <TravelNotes />
       <View style={s.between}><Text style={s.heading}>여행 일정</Text><View style={s.actions}><Pressable accessibilityRole="button" style={s.action} onPress={() => router.push(`/trips/${trip.id}/import`)}><Text style={s.link}>가져오기</Text></Pressable><Pressable accessibilityRole="button" style={s.action} onPress={() => router.push(`/trips/${trip.id}/suggestions`)}><Text style={s.link}>✧ 추천 일정</Text></Pressable></View></View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.days}>{days.map((entry, index) => <Pressable key={entry.iso} accessibilityRole="tab" accessibilityState={{ selected: day === index }} accessibilityLabel={`${index + 1}일 차 ${entry.date}${index === todayIndex ? ' 오늘' : ''}`} onPress={() => setDay(index)} style={[s.day, index === day && s.selected, index === todayIndex && index !== day && s.today]}><Text style={[s.dayTitle, index === day && s.white]}>{index === todayIndex ? '오늘' : `${index + 1}일 차`}</Text><Text style={[s.dayDate, index === day && s.white]}>{entry.date} ({entry.weekday})</Text></Pressable>)}</ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.days}>{days.map((entry, index) => <Pressable key={entry.iso} accessibilityRole="tab" accessibilityState={{ selected: day === index }} accessibilityLabel={`${index + 1}일 차 ${entry.date}${index === todayIndex ? ' 오늘' : ''}`} onPress={() => setDay(index)} style={[s.day, index === day && s.selected, index === todayIndex && index !== day && s.today]}><Text style={[s.dayTitle, index === day && s.white]}>{index === todayIndex ? '오늘' : `${index + 1}일 차`}</Text><Text style={[s.dayDate, index === day && s.white]}>{entry.date} ({entry.weekday})</Text>{weatherOf.has(entry.iso) && <Text style={[s.dayDate, index === day && s.white]}>{weatherShort(weatherOf.get(entry.iso)!)}</Text>}</Pressable>)}</ScrollView>
       <Text style={s.date}>{days[day].title}</Text>
+      {dayWeather && <Text style={s.caption} accessibilityLabel={`날씨 ${weatherLine(dayWeather)}`}>{weatherLine(dayWeather)}</Text>}
       <View style={s.timeline}>
         {planItems.isPending ? <ActivityIndicator style={s.empty} color={C.primary} />
           : planItems.isError ? <View style={s.empty}><Text style={s.caption}>{planItems.error.message}</Text><Pressable accessibilityRole="button" onPress={() => planItems.refetch()} style={s.action}><Text style={s.link}>다시 시도</Text></Pressable></View>

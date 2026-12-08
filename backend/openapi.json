@@ -4402,6 +4402,89 @@
           }
         }
       }
+    },
+    "/trips/{trip_id}/weather": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "summary": "Trip Weather",
+        "description": "예보가 있는 여행 날짜만 날짜순으로 준다.",
+        "operationId": "trip_weather_trips__trip_id__weather_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayWeather"
+                  },
+                  "title": "Response Trip Weather Trips  Trip Id  Weather Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "로그인 필요",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "검증 실패",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "여행 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "날씨 예보 실패",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4486,6 +4569,54 @@
           "idempotency_key"
         ],
         "title": "Body_upload_receipt_trips__trip_id__receipts_post"
+      },
+      "DayWeather": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "clouds",
+              "rain",
+              "drizzle",
+              "thunder",
+              "snow",
+              "mist"
+            ],
+            "title": "Condition"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "temp_min": {
+            "type": "number",
+            "title": "Temp Min"
+          },
+          "temp_max": {
+            "type": "number",
+            "title": "Temp Max"
+          },
+          "precipitation_chance": {
+            "type": "number",
+            "title": "Precipitation Chance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "condition",
+          "description",
+          "temp_min",
+          "temp_max",
+          "precipitation_chance"
+        ],
+        "title": "DayWeather"
       },
       "DeletionPreview": {
         "properties": {

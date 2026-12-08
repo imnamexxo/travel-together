@@ -1,4 +1,4 @@
-import { ApiError, type ApiClient, type DeletionPreview, type Friends, type FriendSuggestion, type TripInvite, type Expense, type ExpensePlaceCandidate, type ExpenseSummary, type Member, type Photo, type Place, type PlaceCandidate, type PlanItem, type Settlement, type Suggestion, type Transfer, type Profile, type TripDetail, type TripSummary } from '@/api/client';
+import { ApiError, type ApiClient, type DayWeather, type DeletionPreview, type Friends, type FriendSuggestion, type TripInvite, type Expense, type ExpensePlaceCandidate, type ExpenseSummary, type Member, type Photo, type Place, type PlaceCandidate, type PlanItem, type Settlement, type Suggestion, type Transfer, type Profile, type TripDetail, type TripSummary } from '@/api/client';
 import { AuthError, type AuthService, type AuthSession, type SignUpResult, type SocialProvider, type SocialSignInResult } from '@/auth/auth-service';
 import { toKstParts } from '@/features/expenses/expense-form';
 
@@ -125,6 +125,8 @@ export function member(overrides: Partial<Member> = {}): Member {
 }
 
 type FakeApiOptions = {
+  /** 여행 id → 날씨 예보. 없으면 예보가 없다. */
+  weather?: Record<string, DayWeather[]>;
   /** 장소 이름 받기(getPlaceDetails)가 실패하게 한다(Google 하루 상한). */
   placeDetailsFail?: boolean;
   /** 내가 멤버인 여행 */
@@ -190,7 +192,7 @@ export function expense(overrides: Partial<Expense> = {}): Expense {
 /** 메모리 안의 여행 목록으로 동작하는 API 클라이언트. */
 export function fakeApi(
   overrides: Partial<ApiClient> = {},
-  { trips = [], members = {}, joinable = {}, expenses = {}, settlements = {}, transfers = {}, planItems = {}, placeCandidates = [], suggestion, photos = {}, photoLimit = 200, receipt, expensePlaceCandidates = [], deletionPreview = { deleted_trips: [], handed_over: [], kept_records: [] }, friends: initialFriends = { friends: [], incoming: [], outgoing: [] }, tripInvites = [], friendSuggestions = [], placeDetailsFail = false }: FakeApiOptions = {},
+  { trips = [], members = {}, joinable = {}, expenses = {}, settlements = {}, transfers = {}, planItems = {}, placeCandidates = [], suggestion, photos = {}, photoLimit = 200, receipt, expensePlaceCandidates = [], deletionPreview = { deleted_trips: [], handed_over: [], kept_records: [] }, friends: initialFriends = { friends: [], incoming: [], outgoing: [] }, tripInvites = [], friendSuggestions = [], placeDetailsFail = false, weather = {} }: FakeApiOptions = {},
 ): jest.Mocked<ApiClient> {
   let profile: Profile = { id: '00000000-0000-0000-0000-000000000001', display_name: '민지' };
   let friendState: Friends = { friends: [...initialFriends.friends], incoming: [...initialFriends.incoming], outgoing: [...initialFriends.outgoing] };
@@ -446,6 +448,7 @@ export function fakeApi(
       if (!found) throw new ApiError(404, 'place_not_found', '장소를 찾을 수 없습니다.');
       return { name: found.name, address: found.road_address ?? found.address };
     }),
+    getWeather: jest.fn(async (tripId) => weather[tripId] ?? []),
     getExpensePlaceCandidates: jest.fn(async (_tripId, query) => expensePlaceCandidates.filter((c) => c.name.includes(query))),
     // 서버의 지도 데이터와 같은 규칙(사진·확정 지출이 있으면 들른 곳, 날짜·멤버 필터).
     getMapData: jest.fn(async (tripId, { date, memberId } = {}) => {

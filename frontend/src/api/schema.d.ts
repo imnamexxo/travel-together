@@ -954,6 +954,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/{trip_id}/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trip Weather
+         * @description 예보가 있는 여행 날짜만 날짜순으로 준다.
+         */
+        get: operations["trip_weather_trips__trip_id__weather_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -990,6 +1010,27 @@ export interface components {
             file: string;
             /** Idempotency Key */
             idempotency_key: string;
+        };
+        /** DayWeather */
+        DayWeather: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "clear" | "clouds" | "rain" | "drizzle" | "thunder" | "snow" | "mist";
+            /** Description */
+            description: string;
+            /** Temp Min */
+            temp_min: number;
+            /** Temp Max */
+            temp_max: number;
+            /** Precipitation Chance */
+            precipitation_chance: number;
         };
         /**
          * DeletionPreview
@@ -5041,6 +5082,64 @@ export interface operations {
                 };
             };
             /** @description 저장소 실패 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trip_weather_trips__trip_id__weather_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayWeather"][];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 여행 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 검증 실패 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 날씨 예보 실패 */
             502: {
                 headers: {
                     [name: string]: unknown;

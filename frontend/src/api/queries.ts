@@ -14,6 +14,8 @@ export const queryKeys = {
   settlement: (tripId: string) => ['trips', tripId, 'settlement'] as const,
   transfers: (tripId: string) => ['trips', tripId, 'transfers'] as const,
   planItems: (tripId: string) => ['trips', tripId, 'plan-items'] as const,
+  // 일정의 장소가 바뀌면 날씨 기준 장소도 바뀌므로 plan-items 아래에 둔다(일정을 다시 불러올 때 함께 무효화).
+  weather: (tripId: string) => ['trips', tripId, 'plan-items', 'weather'] as const,
   placeSearch: (tripId: string, query: string) => ['trips', tripId, 'place-search', query] as const,
   photos: (tripId: string) => ['trips', tripId, 'photos'] as const,
   expensePlaceCandidates: (tripId: string, query: string) => ['trips', tripId, 'expense-place-candidates', query] as const,
@@ -374,6 +376,12 @@ export function usePlaceDetails(tripId: string, placeId: string | null) {
 }
 
 /** 지도 데이터. 사진·지출·일정이 다른 화면에서 바뀌므로 지도를 열 때마다 다시 받는다(부르는 쪽에서 refetch). */
+/** 날씨는 부가 정보다. 실패해도 다시 시도하거나 오류를 띄우지 않고 그냥 안 보여 준다. */
+export function useWeather(tripId: string) {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.weather(tripId), queryFn: () => api.getWeather(tripId), staleTime: 30 * 60 * 1000, retry: false });
+}
+
 export function useMapData(tripId: string, filter: MapFilter) {
   const api = useApi();
   return useQuery({

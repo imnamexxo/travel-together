@@ -187,3 +187,26 @@ test('지도에는 일정에 넣은 장소가 핀으로 보인다', async () => 
   expect(screen.getAllByText('동문시장').length).toBeGreaterThan(0);
   expect(screen.getByText('일정 1개')).toBeOnTheScreen();
 });
+
+test('예보가 있는 날짜는 탭과 날짜 아래에 날씨를 보여 준다', async () => {
+  render({ weather: { 'trip-jeju': [
+    { date: '2026-11-12', condition: 'clear', description: '맑음', temp_min: 7.4, temp_max: 15.2, precipitation_chance: 0.1 },
+    { date: '2026-11-13', condition: 'rain', description: '가벼운 비', temp_min: 9, temp_max: 13, precipitation_chance: 0.64 },
+  ] } });
+
+  expect(await screen.findByText('☀️ 15°/7°')).toBeOnTheScreen();
+  // 강수 확률이 낮으면 줄에 넣지 않는다
+  expect(screen.getByText('☀️ 맑음 · 7°~15°')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByRole('tab', { name: /^2일 차/ }));
+  expect(await screen.findByText('🌧️ 가벼운 비 · 9°~13° · 비 올 확률 64%')).toBeOnTheScreen();
+});
+
+test('날씨를 받지 못해도 일정은 그대로 보인다', async () => {
+  const api = render();
+  api.getWeather.mockRejectedValue(new ApiError(502, 'weather_unavailable', '날씨 예보를 받지 못했습니다.'));
+
+  expect(await screen.findByText('아직 정해진 일정이 없어요')).toBeOnTheScreen();
+  await waitFor(() => expect(api.getWeather).toHaveBeenCalled());
+  expect(screen.queryByText(/날씨 예보를 받지 못했습니다/)).toBeNull();
+});
