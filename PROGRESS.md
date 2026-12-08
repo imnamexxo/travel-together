@@ -9,6 +9,7 @@
 - 실패해도 화면에 오류를 띄우지 않고 날씨만 빠짐.
 - #134 머지, Render 배포 확인 뒤 preview 채널로 `eas update`(Android 런타임 ac9fc7b…, 기존 빌드와 같음). 실기기 화면 확인은 아직.
 - 웹 재배포(대표 주소가 또 예전 배포를 보여 줘서 `deploy:alias --prod`로 올림). 웹에서 시험용 여행(12-08~10, 제주동문시장)으로 날짜 탭·날짜 아래 날씨 표시 확인. OpenWeatherMap 한국어 설명이 어색한 경우가 있음("온흐림"). 오늘 날짜는 남은 시간대만 묶어 최고·최저가 같게 나올 수 있음.
+- #136: 날씨 문구를 날씨 코드별 우리 말로("흐림", "구름 조금" 등), 일부 시간대만 예보된 날은 "일부 시간대 예보" 표시, 최고·최저가 같으면 하나만. Render 배포 확인 뒤 preview `eas update`와 웹 재배포, 웹에서 확인.
 
 ## 2026-11-17 화면 모드 설정
 
@@ -96,6 +97,7 @@
 ### 2026-11-28
 - 웹 소개 페이지·검색 등록(#131, #132): 로그인 전 웹 첫 주소는 소개 페이지, 앱은 그대로 로그인 화면. 제목·설명·공유 미리보기(+html.tsx, 루트 Head), robots.txt·sitemap.xml. Google Search Console(URL 접두어, HTML 파일 확인 완료, 사이트맵 제출)과 네이버 서치어드바이저(HTML 파일 확인, 사이트맵·웹 페이지 수집 요청) 등록. 확인 파일(`public/google*.html`, `public/naver*.html`)은 지우면 안 된다.
 - 웹 해외 여행 지도(#129): Google Maps JavaScript API. Google Cloud에 웹 전용 키(Maps JavaScript API만, expo.app·localhost:8081 주소 제한), 하루 지도 불러오기 한도 300회(월 1만 회 무료 안). 키는 `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY`. 국내 여행은 카카오맵 그대로.
+- 웹 배포 주의: `eas update`도 `frontend/dist`에 결과를 써서 웹 빌드를 덮어쓴다(preview 환경 설정으로). `eas update`를 먼저 하고, 웹은 그 뒤에 `npm run web:build`부터 다시 한다.
 - 웹 배포 주의: `npm run web:deploy` 후 대표 주소(kang1031-frontend.expo.app)가 예전 배포를 계속 보여 준 적이 있다. 배포 뒤 대표 주소의 `entry-*.js` 이름이 `dist/_expo/static/js/web/`과 같은지 확인하고, 다르면 `npx eas-cli deploy:alias --prod --id <배포 id>`로 올린다.
 - 웹 버전 배포(#127): https://kang1031-frontend.expo.app. 업로드(blob), 웹 촬영 시각(EXIF 직접 읽기, GPS 제외), 웹 소셜 로그인(페이지 이동 + auth-callback), 웹 지도 카카오맵 JS SDK(키 `EXPO_PUBLIC_KAKAO_JS_KEY`, 카카오 JS SDK 도메인에 expo.app·localhost:8081 등록). Supabase Redirect URLs에 웹 주소 추가, Site URL을 웹 주소로 변경. 배포: `npm run web:build` → `npm run web:deploy`(EAS_NO_VCS=1). 처리방침·계정 삭제 페이지도 같은 배포에 들어간다. `/trips/…` 같은 동적 주소는 404 상태로 오지만 앱이 떠서 화면을 찾아간다.
 - 추천 일정 개선(#123): 날짜 구간별 추천(여러 도시 여행), 하루 시간·숙소·일정 밀도 입력, 구간의 기존 일정을 Gemini에 고정 일정으로 넘겨 빈 시간만 채움, 응답에 도착 시각·이동 시간·수단, 연속 장소 25km 넘으면 경고, 채택 시 시각까지 넣음. 마이그레이션 0019.
