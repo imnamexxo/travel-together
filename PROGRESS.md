@@ -49,7 +49,7 @@
 | Google Cloud 결제 계정(카드 등록) + Android 지도 키 | #16 | 완료(`GOOGLE_MAPS_ANDROID_KEY`: expo.dev development 환경 + frontend/.env) |
 | Google Places API (New) 켜기 + 서버 키 `GOOGLE_PLACES_API_KEY`를 Render에 | #59 해외 장소 검색 | 대기 (#58) |
 | Google Cloud 할당량: Places API (New) GetPlace 하루 160건(확인·좌표 갱신·이름 받기가 함께 씀, ADR 0006) | #62 머지 후 | 완료(2026-11-21). 결제 예산 알림 $1도 걸어 둠 |
-| Render에 `OPENWEATHER_API_KEY` 추가(값은 backend/.env) | 날씨 PR 머지 전 | 대기 (로컬 .env는 완료) |
+| Render에 `OPENWEATHER_API_KEY` 추가(값은 backend/.env) | 날씨 PR 머지 전 | 완료(2026-12-08) |
 | 팀원 저장소 초대 | #4 전 | 대기 (아이디 필요) |
 | 기획서 용어를 `GLOSSARY.md`에 맞춰 수정 ("그룹", "이용자", "송금 목록" 등) | 제출 전 | 대기 |
 | 기획서 4장 UI 목업 이미지 새로 그리기 | 제출 전 | 대기 |
