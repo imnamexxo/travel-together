@@ -15,6 +15,7 @@ export type FriendSuggestion = components['schemas']['Suggestion'];
 export type InvitableTrip = components['schemas']['InvitableTrip'];
 export type MapData = components['schemas']['MapData'];
 export type MapPlace = components['schemas']['MapPlace'];
+export type DayWeather = components['schemas']['DayWeather'];
 /** 지도 필터. date는 YYYY-MM-DD. */
 export type MapFilter = { date?: string | null; memberId?: string | null };
 export type TripSummary = components['schemas']['TripSummary'];
@@ -156,6 +157,8 @@ export interface ApiClient {
   getMapData(tripId: string, filter?: MapFilter): Promise<MapData>;
   /** 장소 이름·주소. Google 장소는 그때 Google에서 받는다. 저장하지 말 것(ADR 0006). */
   getPlaceDetails(tripId: string, placeId: string): Promise<PlaceDetails>;
+  /** 예보가 있는 여행 날짜의 날씨(그날 첫 장소 기준). 예보 밖 날짜는 빠진다. */
+  getWeather(tripId: string): Promise<DayWeather[]>;
 }
 
 type ApiClientOptions = {
@@ -268,6 +271,7 @@ export function createApiClient({ baseUrl, getAccessToken, fetchFn = fetch }: Ap
     linkPhotoPlace: (tripId, photoId, link) => request<Photo>('PUT', `${trip(tripId)}/photos/${encodeURIComponent(photoId)}/place`, link),
     getExpensePlaceCandidates: (tripId, query) => request<ExpensePlaceCandidate[]>('GET', `${trip(tripId)}/expenses/place-candidates?query=${encodeURIComponent(query)}`),
     getPlaceDetails: (tripId, placeId) => request<PlaceDetails>('GET', `${trip(tripId)}/places/${encodeURIComponent(placeId)}/details`),
+    getWeather: (tripId) => request<DayWeather[]>('GET', `${trip(tripId)}/weather`),
     getMapData: (tripId, { date, memberId } = {}) => {
       const params = [date && `date=${encodeURIComponent(date)}`, memberId && `member_id=${encodeURIComponent(memberId)}`].filter(Boolean).join('&');
       return request<MapData>('GET', `${trip(tripId)}/map${params ? `?${params}` : ''}`);

@@ -17,7 +17,8 @@ from app.places import purge_expired_google_coords, refresh_places
 from app.place_search import GooglePlaceSearcher, KakaoPlaceSearcher, PlaceSearcher
 from app.receipt_reader import GeminiReceiptReader, ReceiptReader
 from app.storage import ObjectStorage, SupabaseStorage
-from app.routers import expense_places, expenses, friends, health, links, map, me, members, photos, planner, receipts, settlement, suggestions, transfers, trips
+from app.weather import OpenWeatherForecaster, WeatherForecaster
+from app.routers import expense_places, expenses, friends, health, links, map, me, members, photos, planner, receipts, settlement, suggestions, transfers, trips, weather
 
 
 # 서버 로그(Render Logs)에 app.* 의 INFO(예: Gemini 응답 시간)를 남긴다. httpx의 요청마다 찍히는 줄은 끈다.
@@ -59,6 +60,7 @@ def create_app(
     storage: ObjectStorage | None = None,
     receipt_reader: ReceiptReader | None = None,
     auth_admin: AuthAdmin | None = None,
+    weather_forecaster: WeatherForecaster | None = None,
     background_jobs: bool = True,
 ) -> FastAPI:
     settings = settings or load_settings()
@@ -82,6 +84,7 @@ def create_app(
     app.state.plan_suggester = plan_suggester or GeminiPlanSuggester(settings.gemini_api_key, settings.gemini_model)
     app.state.storage = storage or SupabaseStorage(settings.supabase_url, settings.supabase_service_role_key, settings.storage_bucket)
     app.state.receipt_reader = receipt_reader or GeminiReceiptReader(settings.gemini_api_key, settings.gemini_model)
+    app.state.weather_forecaster = weather_forecaster or OpenWeatherForecaster(settings.openweather_api_key)
     app.state.auth_admin = auth_admin or SupabaseAuthAdmin(settings.supabase_url, settings.supabase_service_role_key)
     # 웹 버전(EAS Hosting의 *.expo.app, PC에서 띄운 localhost)이 브라우저에서 API를 부를 수 있게 한다.
     # 로그인은 쿠키가 아니라 Authorization 헤더라 credentials는 허용하지 않는다.
@@ -108,6 +111,7 @@ def create_app(
     app.include_router(photos.router)
     app.include_router(receipts.router)
     app.include_router(map.router)
+    app.include_router(weather.router)
     return app
 
 

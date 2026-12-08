@@ -20,6 +20,7 @@ from app.place_search import PlaceCandidate, PlaceDetails, PlaceSearchUnavailabl
 from app.receipt_reader import ReceiptDraft
 from app.auth_admin import AuthAdminUnavailable
 from app.storage import StorageUnavailable
+from app.weather import DailyForecast, WeatherUnavailable
 from app.config import BACKEND_DIR, Settings, normalize_database_url
 from app.main import create_app
 
@@ -178,6 +179,21 @@ class FakeAuthAdmin:
         self.deleted.append(user_id)
 
 
+class FakeWeatherForecaster:
+    """좌표별로 넣어 둔 예보를 돌려준다. 받은 좌표를 기록한다."""
+
+    def __init__(self) -> None:
+        self.by_spot: dict[tuple[float, float], list[DailyForecast]] = {}
+        self.requests: list[tuple[float, float]] = []
+        self.unavailable = False
+
+    def forecast(self, latitude: float, longitude: float) -> list[DailyForecast]:
+        self.requests.append((latitude, longitude))
+        if self.unavailable:
+            raise WeatherUnavailable("down")
+        return self.by_spot.get((latitude, longitude), [])
+
+
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
@@ -259,15 +275,21 @@ def receipts() -> FakeReceiptReader:
 
 
 @pytest.fixture
+def weather() -> FakeWeatherForecaster:
+    return FakeWeatherForecaster()
+
+
+@pytest.fixture
 def client(
     engine, database_url: str, auth: FakeAuthVerifier, places: FakePlaceSearcher, suggester: FakePlanSuggester,
     storage: FakeStorage, receipts: FakeReceiptReader, overseas_places: FakePlaceSearcher, auth_admin: FakeAuthAdmin,
+    weather: FakeWeatherForecaster,
 ) -> TestClient:
     settings = Settings(
         database_url=database_url, supabase_url="", supabase_jwt_secret=""
     )
     app = create_app(
-        settings=settings, auth_verifier=auth, place_searcher=places, overseas_place_searcher=overseas_places, plan_suggester=suggester, storage=storage, receipt_reader=receipts, auth_admin=auth_admin,
+        settings=settings, auth_verifier=auth, place_searcher=places, overseas_place_searcher=overseas_places, plan_suggester=suggester, storage=storage, receipt_reader=receipts, auth_admin=auth_admin, weather_forecaster=weather,
         background_jobs=False,
     )
     with TestClient(app) as client:
