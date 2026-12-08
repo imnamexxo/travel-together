@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from app.weather import DailyForecast, OpenWeatherForecaster, WeatherUnavailable, condition_of, daily_from_slots
+from app.weather import DailyForecast, OpenWeatherForecaster, WeatherUnavailable, condition_of, daily_from_slots, description_of
 from tests.conftest import bearer
 
 TODAY = dt.datetime.now(ZoneInfo("Asia/Seoul")).date()
@@ -50,6 +50,7 @@ def test_each_day_uses_that_days_first_place(client, weather, make_trip):
     assert [(d["date"], d["temp_max"]) for d in body] == [(day(0).isoformat(), 15), (day(1).isoformat(), 22), (day(2).isoformat(), 17)]
     assert body[0] | {"date": None} == {
         "date": None, "condition": "clear", "description": "맑음", "temp_min": 7, "temp_max": 15, "precipitation_chance": 0.1,
+        "partial": False,
     }
     # 같은 곳은 한 번만 묻는다
     assert sorted(weather.requests) == sorted([JEJU, BUSAN])
@@ -110,16 +111,26 @@ def test_slots_are_grouped_by_local_date():
         slot("2026-12-08T21:00", 9, low=3, high=5),
         slot("2026-12-09T00:00", 9, low=1, high=2, pop=0.2),
         slot("2026-12-09T12:00", 9, low=6, high=9, weather_id=500, pop=0.7),
-        slot("2026-12-09T15:00", 9, low=7, high=10, weather_id=803),
+        slot("2026-12-09T21:00", 9, low=7, high=10, weather_id=803),
+        slot("2026-12-10T00:00", 9, low=4, high=6, weather_id=803),
+        slot("2026-12-10T12:00", 9, low=4, high=8, weather_id=803),
     ]
 
     days = daily_from_slots(slots, 9 * 3600)
 
     assert days == [
-        DailyForecast(dt.date(2026, 12, 8), 3, 5, "clear", "코드800", 0.0),
+        # 밤 칸만 있는 오늘은 일부 시간대
+        DailyForecast(dt.date(2026, 12, 8), 3, 5, "clear", "맑음", 0.0, partial=True),
         # 날씨 종류는 정오 칸, 기온·강수 확률은 하루 전체
-        DailyForecast(dt.date(2026, 12, 9), 1, 10, "rain", "코드500", 0.7),
+        DailyForecast(dt.date(2026, 12, 9), 1, 10, "rain", "약한 비", 0.7, partial=False),
+        # 저녁 전에 끝나는 예보 마지막 날도 일부 시간대
+        DailyForecast(dt.date(2026, 12, 10), 4, 8, "clouds", "흐림", 0.0, partial=True),
     ]
+
+
+@pytest.mark.parametrize("code, expected", [(801, "구름 조금"), (804, "흐림"), (502, "강한 비"), (622, "많은 눈"), (232, "뇌우"), (899, "흐림")])
+def test_descriptions_are_our_own_wording(code, expected):
+    assert description_of(code) == expected
 
 
 @pytest.mark.parametrize("code, expected", [(211, "thunder"), (301, "drizzle"), (502, "rain"), (601, "snow"), (741, "mist"), (800, "clear"), (804, "clouds")])
@@ -147,7 +158,7 @@ def test_forecaster_remembers_nearby_spot_for_an_hour():
     forecaster.forecast(33.4996, 126.5312)
 
     assert len(calls) == 2
-    assert calls[0] | {"appid": None} == {"lat": "33.5", "lon": "126.53", "units": "metric", "lang": "kr", "appid": None}
+    assert calls[0] | {"appid": None} == {"lat": "33.5", "lon": "126.53", "units": "metric", "appid": None}
 
 
 def test_forecaster_failure_hides_key():

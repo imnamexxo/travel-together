@@ -4605,6 +4605,10 @@
           "precipitation_chance": {
             "type": "number",
             "title": "Precipitation Chance"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
           }
         },
         "type": "object",
@@ -4614,7 +4618,8 @@
           "description",
           "temp_min",
           "temp_max",
-          "precipitation_chance"
+          "precipitation_chance",
+          "partial"
         ],
         "title": "DayWeather"
       },

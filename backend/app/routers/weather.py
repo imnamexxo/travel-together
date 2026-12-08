@@ -35,6 +35,8 @@ class DayWeather(BaseModel):
     temp_max: float
     # 0~1
     precipitation_chance: float
+    # 하루 중 일부 시간대(예: 오늘의 남은 시간)만 예보가 있어 최고·최저가 하루 전체 값이 아니다.
+    partial: bool
 
 
 def get_forecaster(request: Request) -> WeatherForecaster:
@@ -87,7 +89,7 @@ def trip_weather(
         if found:
             result.append(DayWeather(
                 date=day, condition=found.condition, description=found.description,
-                temp_min=found.temp_min, temp_max=found.temp_max, precipitation_chance=found.precipitation_chance,
+                temp_min=found.temp_min, temp_max=found.temp_max, precipitation_chance=found.precipitation_chance, partial=found.partial,
             ))
         day += dt.timedelta(days=1)
     return result

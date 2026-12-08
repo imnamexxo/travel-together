@@ -1031,6 +1031,8 @@ export interface components {
             temp_max: number;
             /** Precipitation Chance */
             precipitation_chance: number;
+            /** Partial */
+            partial: boolean;
         };
         /**
          * DeletionPreview
