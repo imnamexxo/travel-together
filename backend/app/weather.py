@@ -27,9 +27,11 @@ class DailyForecast:
     temp_min: float
     temp_max: float
     condition: Condition
-    description: str  # 예: "가벼운 비"
+    description: str  # 예: "약한 비"
     # 그날 가장 높은 강수 확률(0~1)
     precipitation_chance: float
+    # 하루 중 일부 시간대만 예보가 있다(오늘의 지난 시간, 예보 마지막 날). 최고·최저 기온이 하루 전체가 아니다.
+    partial: bool = False
 
 
 class WeatherUnavailable(Exception):
@@ -64,8 +66,32 @@ def condition_of(weather_id: int) -> Condition:
     return "clouds"
 
 
+# 날씨 코드별 문구. OpenWeatherMap의 한국어 번역("온흐림" 등)이 어색해서 직접 붙인다.
+_DESCRIPTIONS: dict[int, str] = {
+    300: "약한 이슬비", 301: "이슬비", 302: "강한 이슬비", 310: "약한 이슬비", 311: "이슬비", 312: "강한 이슬비",
+    313: "소나기", 314: "강한 소나기", 321: "소나기",
+    500: "약한 비", 501: "비", 502: "강한 비", 503: "매우 강한 비", 504: "폭우", 511: "어는 비",
+    520: "약한 소나기", 521: "소나기", 522: "강한 소나기", 531: "소나기",
+    600: "약한 눈", 601: "눈", 602: "많은 눈", 611: "진눈깨비", 612: "약한 진눈깨비", 613: "진눈깨비",
+    615: "비와 눈", 616: "비와 눈", 620: "약한 눈", 621: "눈", 622: "많은 눈",
+    701: "옅은 안개", 711: "연기", 721: "연무", 731: "모래바람", 741: "안개", 751: "모래바람",
+    761: "황사", 762: "화산재", 771: "돌풍", 781: "토네이도",
+    800: "맑음", 801: "구름 조금", 802: "구름 많음", 803: "흐림", 804: "흐림",
+}
+_FALLBACK: dict[Condition, str] = {
+    "thunder": "뇌우", "drizzle": "이슬비", "rain": "비", "snow": "눈", "mist": "안개", "clear": "맑음", "clouds": "흐림",
+}
+
+
+def description_of(weather_id: int) -> str:
+    return _DESCRIPTIONS.get(weather_id) or _FALLBACK[condition_of(weather_id)]
+
+
 def daily_from_slots(slots: list[dict], utc_offset_s: int) -> list[DailyForecast]:
-    """3시간 단위 예보를 현지 날짜별로 묶는다. 날씨 종류와 설명은 현지 정오에 가장 가까운 칸을 쓴다."""
+    """3시간 단위 예보를 현지 날짜별로 묶는다. 날씨 종류와 설명은 현지 정오에 가장 가까운 칸을 쓴다.
+
+    새벽(3시 전)부터 저녁(18시 이후)까지 칸이 없으면 일부 시간대만 있는 날(partial)이다.
+    """
     by_date: dict[dt.date, list[tuple[dt.datetime, dict]]] = defaultdict(list)
     for slot in slots:
         local = dt.datetime.fromtimestamp(slot["dt"], dt.UTC) + dt.timedelta(seconds=utc_offset_s)
@@ -74,13 +100,15 @@ def daily_from_slots(slots: list[dict], utc_offset_s: int) -> list[DailyForecast
     for date, entries in sorted(by_date.items()):
         _, noon = min(entries, key=lambda e: abs(e[0].hour * 60 + e[0].minute - 12 * 60))
         weather = noon["weather"][0]
+        hours = [local.hour + local.minute / 60 for local, _ in entries]
         days.append(DailyForecast(
             date=date,
             temp_min=min(s["main"]["temp_min"] for _, s in entries),
             temp_max=max(s["main"]["temp_max"] for _, s in entries),
             condition=condition_of(weather["id"]),
-            description=weather.get("description", ""),
+            description=description_of(weather["id"]),
             precipitation_chance=max(s.get("pop", 0.0) for _, s in entries),
+            partial=min(hours) >= 3 or max(hours) < 18,
         ))
     return days
 
@@ -109,7 +137,7 @@ class OpenWeatherForecaster:
             return cached[1]
         try:
             response = self._client.get(self.URL, params={
-                "lat": key[0], "lon": key[1], "units": "metric", "lang": "kr", "appid": self._key,
+                "lat": key[0], "lon": key[1], "units": "metric", "appid": self._key,
             })
             response.raise_for_status()
             body = response.json()

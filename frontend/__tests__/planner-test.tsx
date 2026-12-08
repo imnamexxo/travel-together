@@ -190,8 +190,9 @@ test('지도에는 일정에 넣은 장소가 핀으로 보인다', async () => 
 
 test('예보가 있는 날짜는 탭과 날짜 아래에 날씨를 보여 준다', async () => {
   render({ weather: { 'trip-jeju': [
-    { date: '2026-11-12', condition: 'clear', description: '맑음', temp_min: 7.4, temp_max: 15.2, precipitation_chance: 0.1 },
-    { date: '2026-11-13', condition: 'rain', description: '가벼운 비', temp_min: 9, temp_max: 13, precipitation_chance: 0.64 },
+    { date: '2026-11-12', condition: 'clear', description: '맑음', temp_min: 7.4, temp_max: 15.2, precipitation_chance: 0.1, partial: false },
+    { date: '2026-11-13', condition: 'rain', description: '약한 비', temp_min: 9, temp_max: 13, precipitation_chance: 0.64, partial: false },
+    { date: '2026-11-14', condition: 'clouds', description: '흐림', temp_min: 11.8, temp_max: 12.2, precipitation_chance: 0, partial: true },
   ] } });
 
   expect(await screen.findByText('☀️ 15°/7°')).toBeOnTheScreen();
@@ -199,7 +200,12 @@ test('예보가 있는 날짜는 탭과 날짜 아래에 날씨를 보여 준다
   expect(screen.getByText('☀️ 맑음 · 7°~15°')).toBeOnTheScreen();
 
   fireEvent.press(screen.getByRole('tab', { name: /^2일 차/ }));
-  expect(await screen.findByText('🌧️ 가벼운 비 · 9°~13° · 비 올 확률 64%')).toBeOnTheScreen();
+  expect(await screen.findByText('🌧️ 약한 비 · 9°~13° · 비 올 확률 64%')).toBeOnTheScreen();
+
+  // 최고·최저가 같으면 하나만, 일부 시간대만 예보가 있으면 알린다
+  expect(screen.getByText('☁️ 12°')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('tab', { name: /^3일 차/ }));
+  expect(await screen.findByText('☁️ 흐림 · 12° · 일부 시간대 예보')).toBeOnTheScreen();
 });
 
 test('날씨를 받지 못해도 일정은 그대로 보인다', async () => {
