@@ -1,10 +1,3 @@
+# 검색엔진 수집을 받지 않는다(2026-12-09 검색 등록 내림).
 User-agent: *
-Allow: /
-Disallow: /auth-callback
-Disallow: /reset-password
-Disallow: /account
-Disallow: /account-delete
-Disallow: /friends
-Disallow: /trips/
-
-Sitemap: https://kang1031-frontend.expo.app/sitemap.xml
+Disallow: /
