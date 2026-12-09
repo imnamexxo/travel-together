@@ -5,7 +5,7 @@
 ## 2026-12-09 검색 등록 내림
 
 - 웹 앱과 소개 페이지는 그대로 두고 검색엔진 등록만 내림: robots.txt를 전체 차단으로, sitemap.xml과 Google·네이버 소유 확인 파일 삭제. 내리기 전 Google 색인은 0개였음.
-- 사람이 할 일: Google Search Console과 네이버 서치어드바이저에서 사이트 삭제.
+- Google Search Console 속성 제거 완료. 남은 일: 네이버 서치어드바이저에서 사이트 삭제(직접).
 
 ## 2026-12-08 여행 날씨 예보
 
@@ -56,7 +56,7 @@
 | Google Places API (New) 켜기 + 서버 키 `GOOGLE_PLACES_API_KEY`를 Render에 | #59 해외 장소 검색 | 대기 (#58) |
 | Google Cloud 할당량: Places API (New) GetPlace 하루 160건(확인·좌표 갱신·이름 받기가 함께 씀, ADR 0006) | #62 머지 후 | 완료(2026-11-21). 결제 예산 알림 $1도 걸어 둠 |
 | Render에 `OPENWEATHER_API_KEY` 추가(값은 backend/.env) | 날씨 PR 머지 전 | 완료(2026-12-08) |
-| Google Search Console·네이버 서치어드바이저에서 kang1031-frontend.expo.app 사이트 삭제 | 검색 등록 내림 후 | 대기 |
+| 네이버 서치어드바이저에서 kang1031-frontend.expo.app 사이트 삭제 | 검색 등록 내림 후 | 대기 (Google Search Console은 2026-12-09 속성 제거 완료) |
 | 팀원 저장소 초대 | #4 전 | 대기 (아이디 필요) |
 | 기획서 용어를 `GLOSSARY.md`에 맞춰 수정 ("그룹", "이용자", "송금 목록" 등) | 제출 전 | 대기 |
 | 기획서 4장 UI 목업 이미지 새로 그리기 | 제출 전 | 대기 |
