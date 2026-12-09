@@ -26,9 +26,23 @@ def test_seed_makes_a_trip_the_app_can_read(client, auth, engine):
     items = client.get(f"/trips/{trip_id}/plan-items", headers=bearer(token)).json()
     assert len(items) == 8 and all(i["place"] for i in items)
     expenses = client.get(f"/trips/{trip_id}/expenses", headers=bearer(token)).json()
-    assert len(expenses) == 4 and all(e["status"] == "confirmed" for e in expenses)
+    assert sorted(e["status"] for e in expenses) == ["confirmed"] * 4 + ["draft"]
     settlement = client.get(f"/trips/{trip_id}/settlement", headers=bearer(token))
     assert settlement.status_code == 200
     body = settlement.json()
     assert body["confirmed_total"] == 358000 and body["confirmed_count"] == 4
     assert sum(m["balance"] for m in body["members"]) == 0 and body["suggested_transfers"]
+
+
+def test_seed_with_another_name(client, auth, engine):
+    token, user = auth.add_user(display_name="동헌")
+    client.get("/me", headers=bearer(token))
+    today = dt.date(2026, 12, 9)
+
+    with Session(engine) as session:
+        assert seed(session, user.id, today) is not None
+        assert seed(session, user.id, today, "[테스트] 전체 기능") is not None
+        session.commit()
+
+    trips = client.get("/trips", headers=bearer(token)).json()
+    assert sorted(t["name"] for t in trips) == sorted([TRIP_NAME, "[테스트] 전체 기능"])

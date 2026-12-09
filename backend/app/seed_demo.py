@@ -6,8 +6,9 @@ DATABASE_URL(backend/.env 또는 터미널 환경 변수)의 DB에 넣는다. �
 DATABASE_URL을 운영 주소로 잡고 실행한다(파일에 저장하지 않는다).
 
 - 총무는 --email로 가입한 사용자다(Supabase auth.users에서 찾는다). 로컬 DB처럼 auth 스키마가 없으면 --user-id를 쓴다.
-- 여행 이름은 "[예시] 제주 여행". 같은 사용자에게 이미 있으면 넣지 않는다. 지울 때는 앱의 여행 설정에서 여행을 삭제한다.
+- 여행 이름은 "[예시] 제주 여행"(--name으로 바꿀 수 있다). 같은 이름이 같은 사용자에게 이미 있으면 넣지 않는다. 지울 때는 앱의 여행 설정에서 여행을 삭제한다.
 - 가짜 멤버는 로그인할 수 없다(존재하지 않는 사용자 id). 정산을 나눠 보는 용도다.
+- 오늘부터 3일 일정이라 날씨 예보도 보인다. 확정 전 지출(초안) 하나도 넣는다. 사진은 저장소에 올려야 해서 넣지 않는다.
 - 장소의 카카오 id는 "demo-"로 시작하는 가짜 값이다(좌표·주소는 실제와 비슷하게).
 """
 
@@ -60,17 +61,17 @@ def find_user_id(session: Session, email: str) -> uuid.UUID:
     return row[0]
 
 
-def seed(session: Session, organizer_id: uuid.UUID, today: dt.date) -> Trip | None:
+def seed(session: Session, organizer_id: uuid.UUID, today: dt.date, name: str = TRIP_NAME) -> Trip | None:
     """예시 여행을 만든다. 이미 있으면 None."""
     organizer = session.get(UserProfile, organizer_id)
     if organizer is None:
         sys.exit("이 사용자의 프로필이 없습니다. 앱에서 한 번 로그인한 뒤 다시 실행하세요.")
-    exists = session.scalar(select(Trip).where(Trip.organizer_user_id == organizer_id, Trip.name == TRIP_NAME))
+    exists = session.scalar(select(Trip).where(Trip.organizer_user_id == organizer_id, Trip.name == name))
     if exists is not None:
         return None
 
     days = [today + dt.timedelta(days=i) for i in range(3)]
-    trip = Trip(name=TRIP_NAME, start_date=days[0], end_date=days[-1], organizer_user_id=organizer_id, invite_code=new_invite_code(session))
+    trip = Trip(name=name, start_date=days[0], end_date=days[-1], organizer_user_id=organizer_id, invite_code=new_invite_code(session))
     session.add(trip)
     session.flush()
 
@@ -117,6 +118,15 @@ def seed(session: Session, organizer_id: uuid.UUID, today: dt.date) -> Trip | No
     expense("cafe", seojun, paid(0, "16:30"), "함덕 카페", "hamdeok", [("아메리카노", 18000, 4, everyone), ("케이크", 9000, 1, [seojun, harin])])
     expense("dinner", me, paid(0, "19:30"), "흑돼지 식당", None, [("흑돼지 4인분", 88000, 4, everyone), ("음료", 12000, 4, [me, seojun])])
 
+    # 아직 확정하지 않은 지출: 지출 목록의 "확정 전" 표시와 확정 버튼을 볼 수 있다. 정산에는 들어가지 않는다.
+    draft = Expense(
+        trip_id=trip.id, status="draft", payer_member_id=seojun.id, paid_at=paid(1, "13:20"), merchant_name="오설록 카페",
+        total_amount=24000, idempotency_key="seed-demo-draft", place_id=places["osulloc"].id,
+    )
+    draft.default_sharers = list(members)
+    draft.items = [LineItem(position=0, name="녹차 아이스크림", amount=24000, quantity=4, sharers=list(members))]
+    session.add(draft)
+
     session.add(Transfer(trip_id=trip.id, from_member_id=harin.id, to_member_id=me.id, amount=30000))
     session.flush()
     return trip
@@ -127,6 +137,7 @@ def main() -> None:
     who = parser.add_mutually_exclusive_group(required=True)
     who.add_argument("--email", help="총무가 될 가입 이메일(Supabase auth.users에서 찾음)")
     who.add_argument("--user-id", type=uuid.UUID, help="총무 사용자 id(auth 스키마가 없는 로컬 DB용)")
+    parser.add_argument("--name", default=TRIP_NAME, help=f"여행 이름(기본: {TRIP_NAME})")
     args = parser.parse_args()
 
     settings = load_settings()
@@ -134,12 +145,12 @@ def main() -> None:
         sys.exit("DATABASE_URL이 없습니다.")
     with make_sessionmaker(settings.database_url)() as session:
         user_id = args.user_id or find_user_id(session, args.email)
-        trip = seed(session, user_id, dt.datetime.now(KST).date())
+        trip = seed(session, user_id, dt.datetime.now(KST).date(), args.name)
         if trip is None:
-            print(f"이미 '{TRIP_NAME}'이 있어 넣지 않았습니다. 다시 넣으려면 앱에서 그 여행을 삭제하세요.")
+            print(f"이미 '{args.name}'이 있어 넣지 않았습니다. 다시 넣으려면 앱에서 그 여행을 삭제하거나 --name을 바꾸세요.")
             return
         session.commit()
-        print(f"'{TRIP_NAME}'을 만들었습니다 ({trip.start_date} ~ {trip.end_date}). 앱에서 여행 목록을 새로고침하세요.")
+        print(f"'{args.name}'을 만들었습니다 ({trip.start_date} ~ {trip.end_date}). 앱에서 여행 목록을 새로고침하세요.")
 
 
 if __name__ == "__main__":
